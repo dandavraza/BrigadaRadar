@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BrigádaRadar — Kalkulačka brigády</title>
+  <style>
+    :root {
+      --bg-0: #05070c;
+      --bg-1: #0b101b;
+      --panel: rgba(16, 23, 38, 0.84);
+      --panel-strong: rgba(10, 15, 26, 0.92);
+      --card: rgba(24, 34, 56, 0.68);
+      --line: rgba(148, 163, 184, 0.14);
+      --line-strong: rgba(56, 189, 248, 0.36);
+      --ink: #f8fafc;
+      --ink-soft: #94a3b8;
+      --ink-dim: #64748b;
+      --sky: #38bdf8;
+      --violet: #a78bfa;
+      --mint: #2dd4bf;
+      --amber: #fbbf24;
+      --coral: #fb7185;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 22px 16px 36px;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse 70% 45% at 15% 5%, rgba(56, 189, 248, 0.22), transparent 60%),
+        radial-gradient(ellipse 65% 50% at 88% 12%, rgba(167, 139, 250, 0.22), transparent 60%),
+        radial-gradient(ellipse 55% 40% at 50% 100%, rgba(45, 212, 191, 0.12), transparent 65%),
+        linear-gradient(180deg, var(--bg-1) 0%, var(--bg-0) 100%);
+    }
+
+    @keyframes riseIn {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes pulseRing {
+      0% {
+        box-shadow: 0 0 0 0 rgba(45, 212, 191, 0.65);
+      }
+      70% {
+        box-shadow: 0 0 0 8px rgba(45, 212, 191, 0);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(45, 212, 191, 0);
+      }
+    }
+
+    .shell {
+      max-width: 640px;
+      margin: 0 auto;
+      background: var(--panel);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--line);
+      border-radius: 26px;
+      padding: 24px;
+      box-shadow:
+        0 30px 70px rgba(0, 0, 0, 0.6),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      animation: riseIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .hero {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      padding-bottom: 18px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .kicker {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--sky);
+      margin-bottom: 5px;
+    }
+
+    .title {
+      margin: 0 0 5px;
+      font-size: 1.65rem;
+      font-weight: 850;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      background: linear-gradient(110deg, #ffffff 10%, #7dd3fc 55%, #c4b5fd 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--ink-soft);
+      line-height: 1.35;
+    }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(45, 212, 191, 0.12);
+      border: 1px solid rgba(45, 212, 191, 0.32);
+      color: #99f6e4;
+      font-size: 0.76rem;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--mint);
+      animation: pulseRing 2.1s infinite;
+    }
+
+    .block {
+      background: var(--panel-strong);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+      transition: border-color 0.22s ease;
+    }
+
+    .block:focus-within {
+      border-color: var(--line-strong);
+    }
+
+    .block-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .block-tag {
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #cbd5e1;
+    }
+
+    .mini-pill {
+      font-size: 0.72rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(167, 139, 250, 0.14);
+      color: #ddd6fe;
+      border: 1px solid rgba(167, 139, 250, 0.28);
+      font-weight: 600;
+    }
+
+    label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #e2e8f0;
+      margin-bottom: 6px;
+    }
+
+    input[type="number"],
+    select {
+      width: 100%;
+      padding: 12px 14px;
+      margin-bottom: 13px;
+      border-radius: 13px;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      background: rgba(19, 27, 45, 0.9);
+      color: var(--ink);
+      font-size: 1rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.14s ease;
+    }
+
+    input[type="number"]:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--sky);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+      transform: translateY(-1px);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 500px) {
+      .two-col { grid-template-columns: 1fr; }
+    }
+
+    .toggle-tile {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(20, 29, 48, 0.78);
+      border: 1px solid var(--line);
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease;
+    }
+
+    .toggle-tile:hover {
+      border-color: var(--line-strong);
+      background: rgba(27, 39, 64, 0.88);
+    }
+
+    .toggle-tile:active {
+      transform: scale(0.99);
+    }
+
+    .toggle-tile input[type="checkbox"] {
+      width: 19px;
+      height: 19px;
+      margin: 0;
+      accent-color: var(--sky);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .toggle-text {
+      font-size: 0.87rem;
+      line-height: 1.35;
+      color: #e2e8f0;
+    }
+
+    .spacer-toggle {
+      margin-bottom: 14px;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .cta-row {
+      display: grid;
+      grid-template-columns: 2.1fr 1fr;
+      gap: 11px;
+      margin-top: 4px;
+    }
+
+    button {
+      padding: 13px 16px;
+      border-radius: 14px;
+      border: 0;
+      font-size: 0.94rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      color: #06101d;
+      background: linear-gradient(135deg, #38bdf8 0%, #818cf8 55%, #c084fc 100%);
+      box-shadow: 0 10px 26px rgba(99, 102, 241, 0.35);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.06);
+    }
+
+    .btn-ghost {
+      color: #e2e8f0;
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+
+    .btn-ghost:hover {
+      border-color: rgba(251, 113, 133, 0.55);
+      color: #fecdd3;
+    }
+
+    .dashboard {
+      margin-top: 18px;
+      padding: 18px;
+      border-radius: 20px;
+      background: linear-gradient(180deg, rgba(13, 19, 33, 0.96) 0%, rgba(9, 13, 23, 0.98) 100%);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    .hero-kpis {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 480px) {
+      .hero-kpis { grid-template-columns: 1fr; }
+    }
+
+    .kpi-box {
+      padding: 15px;
+      border-radius: 16px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .kpi-box:hover {
+      transform: translateY(-2px);
+      border-color: var(--line-strong);
+    }
+
+    .kpi-box.featured {
+      background: linear-gradient(145deg, rgba(56, 189, 248, 0.14), rgba(167, 139, 250, 0.12));
+      border-color: rgba(125, 211, 252, 0.3);
+    }
+
+    .kpi-cap {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--ink-soft);
+      margin-bottom: 6px;
+    }
+
+    .kpi-num {
+      font-size: 1.38rem;
+      font-weight: 850;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+    }
+
+    .kpi-num.net {
+      background: linear-gradient(90deg, #67e8f9, #c4b5fd);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .progress-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--ink-soft);
+      margin-bottom: 7px;
+      gap: 8px;
+    }
+
+    .progress-rail {
+      height: 11px;
+      border-radius: 999px;
+      background: rgba(30, 41, 59, 0.95);
+      overflow: hidden;
+      margin-bottom: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--mint), var(--sky));
+      transition: width 0.36s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease;
+    }
+
+    .alert-card {
+      padding: 12px 14px;
+      border-radius: 13px;
+      font-size: 0.85rem;
+      line-height: 1.44;
+      margin-bottom: 12px;
+      border: 1px solid transparent;
+      transition: all 0.25s ease;
+    }
+
+    .alert-card.neutral {
+      background: rgba(148, 163, 184, 0.09);
+      border-color: rgba(148, 163, 184, 0.2);
+      color: #cbd5e1;
+    }
+
+    .alert-card.ok {
+      background: rgba(45, 212, 191, 0.11);
+      border-color: rgba(45, 212, 191, 0.32);
+      color: #99f6e4;
+    }
+
+    .alert-card.warn {
+      background: rgba(251, 191, 36, 0.13);
+      border-color: rgba(251, 191, 36, 0.38);
+      color: #fde68a;
+    }
+
+    .summary-strip {
+      padding: 12px 14px;
+      border-radius: 13px;
+      background: rgba(129, 140, 248, 0.09);
+      border: 1px solid rgba(167, 139, 250, 0.25);
+      font-size: 0.84rem;
+      line-height: 1.44;
+      color: #e0e7ff;
+      margin-bottom: 14px;
+    }
+
+    .metrics-table {
+      display: grid;
+      gap: 8px;
+      padding-top: 2px;
+    }
+
+    .metric-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px dashed rgba(148, 163, 184, 0.12);
+      font-size: 0.84rem;
+      color: var(--ink-soft);
+    }
+
+    .metric-line:last-child {
+      border-bottom: 0;
+    }
+
+    .metric-line strong {
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btn-copy {
+      width: 100%;
+      margin-top: 14px;
+      padding: 11px 14px;
+      font-size: 0.86rem;
+      color: #f1f5f9;
+      background: rgba(30, 41, 59, 0.82);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+    }
+
+    .btn-copy:hover {
+      border-color: var(--line-strong);
+      background: rgba(37, 51, 74, 0.92);
+    }
+
+    .monetize-slot {
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.08), rgba(167, 139, 250, 0.08));
+      border: 1px dashed rgba(148, 163, 184, 0.34);
+    }
+
+    .monetize-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .monetize-title {
+      margin: 0;
+      font-size: 0.92rem;
+      font-weight: 750;
+      color: #f8fafc;
+    }
+
+    .monetize-tag {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: #bae6fd;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      white-space: nowrap;
+    }
+
+    .monetize-desc {
+      margin: 0 0 12px;
+      font-size: 0.82rem;
+      color: var(--ink-soft);
+      line-height: 1.42;
+    }
+
+    .monetize-cta {
+      display: inline-block;
+      padding: 9px 13px;
+      border-radius: 11px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-decoration: none;
+      color: #e0f2fe;
+      background: rgba(30, 41, 59, 0.88);
+      border: 1px solid rgba(125, 211, 252, 0.3);
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .monetize-cta:hover {
+      border-color: var(--sky);
+      background: rgba(37, 53, 80, 0.96);
+    }
+
+    .save-caption {
+      margin-top: 8px;
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--ink-dim);
+    }
+
+    .disclaimer {
+      margin-top: 15px;
+      font-size: 0.76rem;
+      color: var(--ink-dim);
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <div>
+        <span class="kicker">Studentský přehled výdělků</span>
+        <h1 class="title">BrigádaRadar</h1>
+        <p class="subtitle">Jedna i více brigád, prahy odvodů a orientační čistý výdělek na jednom místě.</p>
+      </div>
+      <span class="status-chip"><span class="status-dot"></span>Auto-uloženo</span>
+    </header>
+
+    <section class="block">
+      <div class="block-top">
+        <span class="block-tag">1. Hlavní brigáda</span>
+        <span class="mini-pill">Základ</span>
+      </div>
+
+      <label for="type1">Typ dohody</label>
+      <select id="type1">
+        <option value="dpp">DPP (dohoda o provedení práce)</option>
+        <option value="dpc">DPČ (dohoda o pracovní činnosti)</option>
+      </select>
+
+      <div class="two-col">
+        <div>
+          <label for="rate1">Hodinová sazba (Kč)</label>
+          <input id="rate1" type="number" value="160" min="0" />
+        </div>
+        <div>
+          <label for="hours1">Hodiny za měsíc</label>
+          <input id="hours1" type="number" value="40" min="0" />
+        </div>
+      </div>
+
+      <label class="toggle-tile" for="pink1">
+        <input id="pink1" type="checkbox" checked />
+        <span class="toggle-text">Mám u této dohody podepsané prohlášení poplatníka („růžový papír“)</span>
+      </label>
+    </section>
+
+    <label class="toggle-tile spacer-toggle" for="hasSecond">
+      <input id="hasSecond" type="checkbox" />
+      <span class="toggle-text">Přidat druhou brigádu (souběh dohod v jednom měsíci)</span>
+    </label>
+
+    <section class="block hidden" id="secondBox">
+      <div class="block-top">
+        <span class="block-tag">2. Druhá brigáda</span>
+        <span class="mini-pill">Souběh</span>
+      </div>
+
+      <label for="type2">Typ druhé dohody</label>
+      <select id="type2">
+        <option value="dpp">DPP (dohoda o provedení práce)</option>
+        <option value="dpc">DPČ (dohoda o pracovní činnosti)</option>
+      </select>
+
+      <div class="two-col">
+        <div>
+          <label for="rate2">Hodinová sazba (Kč)</label>
+          <input id="rate2" type="number" value="0" min="0" />
+        </div>
+        <div>
+          <label for="hours2">Hodiny za měsíc</label>
+          <input id="hours2" type="number" value="0" min="0" />
+        </div>
+      </div>
+      <div style="font-size: 0.78rem; color: var(--ink-soft);">
+        Prohlášení poplatníka lze ve stejném měsíci uplatnit jen u jednoho zaměstnavatele.
+      </div>
+    </section>
+
+    <div class="cta-row">
+      <button id="calcBtn" class="btn-primary" type="button">Spočítat přehled</button>
+      <button id="resetBtn" class="btn-ghost" type="button">Reset na 0</button>
+    </div>
+
+    <section class="dashboard" aria-live="polite">
+      <div class="hero-kpis">
+        <div class="kpi-box">
+          <div class="kpi-cap">Celkem hrubého / měsíc</div>
+          <div class="kpi-num" id="grossOut">0 Kč</div>
+        </div>
+        <div class="kpi-box featured">
+          <div class="kpi-cap">Orientačně čistého / měsíc</div>
+          <div class="kpi-num net" id="netOut">0 Kč</div>
+        </div>
+      </div>
+
+      <div class="progress-head">
+        <span id="barLabel">Podíl orientačního prahu (1. dohoda)</span>
+        <span id="barPct">0 %</span>
+      </div>
+      <div class="progress-rail">
+        <div class="progress-bar" id="barFill"></div>
+      </div>
+
+      <div class="alert-card neutral" id="statusBox">
+        Zadej sazbu a hodiny nebo klikni na Spočítat přehled.
+      </div>
+
+      <div class="summary-strip" id="insightBox">
+        Připraveno na výpočet. Po kliknutí na Reset na 0 se vše vynuluje.
+      </div>
+
+      <div class="metrics-table">
+        <div class="metric-line">
+          <span>Celkem hodin / měsíc</span>
+          <strong id="totalHoursOut">0 h</strong>
+        </div>
+        <div class="metric-line">
+          <span>Orientační srážky (daň / odvody)</span>
+          <strong id="deductionsOut">0 Kč</strong>
+        </div>
+        <div class="metric-line">
+          <span>Odhad hrubého za týden (4,33 týdne)</span>
+          <strong id="weekOut">0 Kč</strong>
+        </div>
+        <div class="metric-line">
+          <span>Odhad hrubého za 12 měsíců</span>
+          <strong id="yearOut">0 Kč</strong>
+        </div>
+      </div>
+
+      <button id="copyBtn" class="btn-copy" type="button">Kopírovat souhrn</button>
+      <div class="save-caption" id="saveInfo">Hodnoty se automaticky ukládají v tomto prohlížeči.</div>
+    </section>
+
+    <aside class="monetize-slot" aria-label="Samostatný blok pro budoucí odkaz nebo nabídku">
+      <div class="monetize-head">
+        <h2 class="monetize-title">Připravený blok pro tvůj budoucí odkaz / výdělek</h2>
+        <span class="monetize-tag">Rezerva</span>
+      </div>
+      <p class="monetize-desc">
+        Sem si později doplníš vlastní text, odkaz na tahák/šablonu ke stažení nebo partnerské doporučení – bez zásahu do zbytku kalkulačky.
+      </p>
+      <a class="monetize-cta" href="#top" id="monetizeLink">Odkaz doplníš později →</a>
+    </aside>
+
+    <p class="disclaimer">
+      Orientační výpočet pro rychlý přehled. Skutečná čistá odměna závisí na slevě na poplatníka, souběhu dohod u více zaměstnavatelů a aktuálních limitech pro rok 2026 – ty si vždy ověř v platných předpisech.
+    </p>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "brigadaradar_v5_state";
+
+    const type1El = document.getElementById("type1");
+    const rate1El = document.getElementById("rate1");
+    const hours1El = document.getElementById("hours1");
+    const pink1El = document.getElementById("pink1");
+
+    const hasSecondEl = document.getElementById("hasSecond");
+    const secondBoxEl = document.getElementById("secondBox");
+    const type2El = document.getElementById("type2");
+    const rate2El = document.getElementById("rate2");
+    const hours2El = document.getElementById("hours2");
+
+    const calcBtn = document.getElementById("calcBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const copyBtn = document.getElementById("copyBtn");
+    const saveInfoEl = document.getElementById("saveInfo");
+
+    const grossOut = document.getElementById("grossOut");
+    const netOut = document.getElementById("netOut");
+    const totalHoursOut = document.getElementById("totalHoursOut");
+    const deductionsOut = document.getElementById("deductionsOut");
+    const weekOut = document.getElementById("weekOut");
+    const yearOut = document.getElementById("yearOut");
+    const barLabel = document.getElementById("barLabel");
+    const barPct = document.getElementById("barPct");
+    const barFill = document.getElementById("barFill");
+    const statusBox = document.getElementById("statusBox");
+    const insightBox = document.getElementById("insightBox");
+
+    let lastSummary = "";
+
+    function kc(num) {
+      return Math.round(num).toLocaleString("cs-CZ") + " Kč";
+    }
+
+    function estimateAgreementNet(type, gross, hasPink) {
+      if (gross <= 0) return 0;
+      const limit = type === "dpp" ? 10000 : 4000;
+      const overLimit = gross >= limit;
+
+      if (hasPink && !overLimit) return gross;
+      if (!hasPink && !overLimit) return gross * 0.85;
+      if (hasPink && overLimit) return gross * 0.89;
+      return gross * 0.76;
+    }
+
+    function saveState() {
+      try {
+        const data = {
+          type1: type1El.value,
+          rate1: rate1El.value,
+          hours1: hours1El.value,
+          pink1: pink1El.checked,
+          hasSecond: hasSecondEl.checked,
+          type2: type2El.value,
+          rate2: rate2El.value,
+          hours2: hours2El.value
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const d = JSON.parse(raw);
+        if (d.type1) type1El.value = d.type1;
+        if (d.rate1 !== undefined) rate1El.value = d.rate1;
+        if (d.hours1 !== undefined) hours1El.value = d.hours1;
+        if (typeof d.pink1 === "boolean") pink1El.checked = d.pink1;
+        if (typeof d.hasSecond === "boolean") hasSecondEl.checked = d.hasSecond;
+        if (d.type2) type2El.value = d.type2;
+        if (d.rate2 !== undefined) rate2El.value = d.rate2;
+        if (d.hours2 !== undefined) hours2El.value = d.hours2;
+      } catch (e) {}
+    }
+
+    function toggleSecondBox() {
+      if (hasSecondEl.checked) {
+        secondBoxEl.classList.remove("hidden");
+      } else {
+        secondBoxEl.classList.add("hidden");
+      }
+    }
+
+    function updateCalc() {
+      toggleSecondBox();
+
+      const r1 = Math.max(0, Number(rate1El.value) || 0);
+      const h1 = Math.max(0, Number(hours1El.value) || 0);
+      const g1 = r1 * h1;
+      const n1 = estimateAgreementNet(type1El.value, g1, pink1El.checked);
+
+      let g2 = 0;
+      let n2 = 0;
+      let h2 = 0;
+
+      if (hasSecondEl.checked) {
+        const r2 = Math.max(0, Number(rate2El.value) || 0);
+        h2 = Math.max(0, Number(hours2El.value) || 0);
+        g2 = r2 * h2;
+        n2 = estimateAgreementNet(type2El.value, g2, false);
+      }
+
+      const totalGross = g1 + g2;
+      const totalNet = n1 + n2;
+      const totalHours = h1 + h2;
+      const deductions = Math.max(0, totalGross - totalNet);
+
+      grossOut.textContent = kc(totalGross);
+      netOut.textContent = kc(totalNet);
+      totalHoursOut.textContent = totalHours + " h";
+      deductionsOut.textContent = kc(deductions);
+      weekOut.textContent = kc(totalGross / 4.33);
+      yearOut.textContent = kc(totalGross * 12);
+
+      const limit1 = type1El.value === "dpp" ? 10000 : 4000;
+      const pct = g1 > 0 ? Math.min(100, Math.round((g1 / limit1) * 100)) : 0;
+
+      barLabel.textContent = "Podíl orientačního prahu 1. dohody (" + limit1.toLocaleString("cs-CZ") + " Kč)";
+      barPct.textContent = pct + " %";
+      barFill.style.width = pct + "%";
+
+      if (totalGross === 0) {
+        barFill.style.background = "linear-gradient(90deg, #2dd4bf, #38bdf8)";
+        statusBox.className = "alert-card neutral";
+        statusBox.textContent = "Aktuálně na nule – zadej sazbu a hodiny pro okamžitý výpočet.";
+        insightBox.textContent = "Při 0 Kč měsíčně jsou odpracované hodiny i odhady na nule.";
+      } else {
+        const limit2 = type2El.value === "dpp" ? 10000 : 4000;
+        const warn1 = g1 >= limit1;
+        const warn2 = hasSecondEl.checked && g2 >= limit2;
+
+        if (warn1 || warn2) {
+          barFill.style.background = "linear-gradient(90deg, #fbbf24, #fb7185)";
+          statusBox.className = "alert-card warn";
+          statusBox.textContent = hasSecondEl.checked
+            ? "Pozor na prahy odvodů a souběh více dohod – alespoň jedna dohoda je na nebo nad orientačním limitem."
+            : type1El.value.toUpperCase() + ": Výdělek je na nebo nad orientačním prahem " + limit1.toLocaleString("cs-CZ") + " Kč – ověř aktuální limity pojištění.";
+        } else {
+          barFill.style.background = "linear-gradient(90deg, #2dd4bf, #38bdf8)";
+          statusBox.className = "alert-card ok";
+          statusBox.textContent = hasSecondEl.checked
+            ? "Obě dohody jsou jednotlivě pod orientačním prahem (hlídej si celkový souběh dohod a zdanění druhé dohody)."
+            : type1El.value.toUpperCase() + ": Pod orientačním prahem " + limit1.toLocaleString("cs-CZ") + " Kč/měsíc.";
+        }
+
+        const items = Math.floor(totalNet / 100);
+        insightBox.textContent =
+          "Orientačně " + kc(totalNet) + " čistého odpovídá zhruba " + items +
+          " položkám po 100 Kč měsíčně nebo " + kc(totalNet * 12) + " čistého za rok.";
+      }
+
+      lastSummary =
+        "BrigádaRadar | Hodiny: " + totalHours + " h" +
+        " | Hrubý: " + kc(totalGross) +
+        " | Čistý (orient.): " + kc(totalNet) +
+        " | Srážky (orient.): " + kc(deductions);
+
+      saveState();
+    }
+
+    function resetAllToZero() {
+      rate1El.value = 0;
+      hours1El.value = 0;
+      pink1El.checked = false;
+      hasSecondEl.checked = false;
+      rate2El.value = 0;
+      hours2El.value = 0;
+      updateCalc();
+      saveInfoEl.textContent = "Vše vynulováno a uloženo.";
+      setTimeout(function () {
+        saveInfoEl.textContent = "Hodnoty se automaticky ukládají v tomto prohlížeči.";
+      }, 1800);
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try {
+        document.execCommand("copy");
+        copyBtn.textContent = "Zkopírováno!";
+      } catch (e) {
+        copyBtn.textContent = "Nelze kopírovat – označ text ručně";
+      }
+      document.body.removeChild(ta);
+      setTimeout(function () { copyBtn.textContent = "Kopírovat souhrn"; }, 1600);
+    }
+
+    copyBtn.addEventListener("click", function () {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(lastSummary).then(function () {
+          copyBtn.textContent = "Zkopírováno!";
+          setTimeout(function () { copyBtn.textContent = "Kopírovat souhrn"; }, 1600);
+        }).catch(function () {
+          fallbackCopy(lastSummary);
+        });
+      } else {
+        fallbackCopy(lastSummary);
+      }
+    });
+
+    [type1El, rate1El, hours1El, pink1El, hasSecondEl, type2El, rate2El, hours2El].forEach(function (el) {
+      el.addEventListener("input", updateCalc);
+      el.addEventListener("change", updateCalc);
+    });
+
+    calcBtn.addEventListener("click", updateCalc);
+    resetBtn.addEventListener("click", resetAllToZero);
+
+    loadState();
+    updateCalc();
+  </script>
+</body>
+</html>
